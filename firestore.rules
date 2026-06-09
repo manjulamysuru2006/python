@@ -1,0 +1,96 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId}
+// Fields:
+//   - uid: string (required)
+//   - email: string (required)
+//   - onboarded: boolean (required)
+//   - resumeData: map (optional)
+//   - targetCompanies: list of strings (optional)
+//   - skillsGap: list of maps (optional)
+//   - roadmap: string (optional)
+//   - totalInterviews: number (optional)
+//   - averageScore: number (optional)
+//   - createdAt: timestamp (optional)
+//
+// Collection: interviews
+// Document ID: {interviewId}
+// Fields:
+//   - id: string (required)
+//   - userId: string (required)
+//   - score: number (required)
+//   - transcript: list of maps (required)
+//   - timestamp: timestamp (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'onboarded']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.onboarded is bool &&
+             data.email.size() < 256;
+    }
+
+    function isValidInterview(data) {
+      return data.keys().hasAll(['id', 'userId', 'score', 'timestamp', 'malpractice']) &&
+             data.userId == request.auth.uid &&
+             data.score is number && data.score >= -100 && data.score <= 100 &&
+             data.id is string && data.id.size() < 128 &&
+             data.malpractice is map &&
+             data.malpractice.keys().hasAll(['isDetected', 'reasons', 'scoreImpact']) &&
+             data.malpractice.reasons is list &&
+             data.malpractice.scoreImpact is number;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+      allow delete: if false; // Users cannot delete their profiles for audit reasons
+    }
+
+    match /interviews/{interviewId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.userId);
+      allow create: if isAuthenticated() && isValidInterview(request.resource.data);
+      allow update: if false; // Interviews are immutable after completion
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.userId);
+    }
+    
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

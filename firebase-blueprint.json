@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user professional data and analysis results",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "onboarded": { "type": "boolean" },
+        "targetCompanies": { "type": "array", "items": { "type": "string" } },
+        "resumeData": { "$ref": "ResumeData" },
+        "skillsGap": { "type": "array", "items": { "$ref": "SkillGap" } },
+        "roadmap": { "type": "string" },
+        "totalInterviews": { "type": "number" },
+        "averageScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "onboarded"]
+    },
+    "ResumeData": {
+      "title": "Resume Data",
+      "description": "Extracted resume information",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string" },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "experienceLevel": { "type": "string" },
+        "projects": { "type": "array", "items": { "$ref": "Project" } }
+      }
+    },
+    "Project": {
+      "title": "Project",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tech": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string" }
+      }
+    },
+    "SkillGap": {
+      "title": "Skill Gap",
+      "type": "object",
+      "properties": {
+        "skill": { "type": "string" },
+        "priority": { "type": "string", "enum": ["High", "Medium", "Low"] },
+        "reason": { "type": "string" },
+        "resources": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "InterviewSession": {
+      "title": "Interview Session",
+      "description": "Results of a mock interview",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "role": { "type": "string" },
+        "company": { "type": "string" },
+        "score": { "type": "number" },
+        "breakdown": {
+          "type": "object",
+          "properties": {
+            "technical": { "type": "number" },
+            "communication": { "type": "number" },
+            "confidence": { "type": "number" }
+          }
+        },
+        "feedback": { "type": "string" },
+        "malpractice": {
+          "type": "object",
+          "properties": {
+            "isDetected": { "type": "boolean" },
+            "reasons": { "type": "array", "items": { "type": "string" } },
+            "scoreImpact": { "type": "number" },
+            "screenShareInterrupted": { "type": "boolean" },
+            "videoDisabled": { "type": "boolean" },
+            "eyeMovementAlerts": { "type": "number" }
+          }
+        },
+        "transcript": { "type": "array", "items": { "$ref": "ChatMessage" } },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "score", "timestamp"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["assistant", "user"] },
+        "content": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Individual user data"
+    },
+    "interviews/{interviewId}": {
+      "schema": "InterviewSession",
+      "description": "Interview session records"
+    }
+  }
+}

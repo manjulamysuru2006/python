@@ -1,0 +1,10 @@
+{
+  "name": "Remix: Remix: InterviewAI Coach",
+  "description": "An AI-powered interview preparation platform with resume analysis, skill gap assessment, and interactive mock interviews.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "display-capture"
+  ],
+  "majorCapabilities": []
+}
